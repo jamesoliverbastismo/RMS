@@ -14,28 +14,24 @@ public class main {
     private static GuestManager guestManager;
     private static RoomManager roomManager;
     private static UserManager userManager;
+    
+    // Global Scanner para sa buong system
+    private static final Scanner sc = new Scanner(System.in);
 
-    // -------------------------------------------------
-    // MAIN METHOD (Entry Point)
-    // -------------------------------------------------
     public static void main(String[] args) {
         
         db = new config();
-        Scanner sc = new Scanner(System.in);
         
-        // Check database connection
         if (config.connectDB() == null) { 
              System.out.println("System cannot start without a database connection.");
              sc.close();
              return;
         }
 
-        // Initialize Managers
         guestManager = new GuestManager(db);
         roomManager = new RoomManager(db);
         userManager = new UserManager(db);
         
-        // Setup initial user (FIXED: Uses separate check and add methods)
         if (userManager.requiresSuperAdminSetup()) {
              userManager.addSuperAdmin(sc);
         }
@@ -51,7 +47,7 @@ public class main {
             try {
                 choice = sc.nextInt();
             } catch (java.util.InputMismatchException e) {
-                System.out.println("❌ Invalid input. Please enter a number.");
+                System.out.println(" Invalid input. Please enter a number.");
                 sc.nextLine();  
                 continue;
             }
@@ -61,7 +57,8 @@ public class main {
                 userManager.handleRegistration(sc);
 
             } else if (choice == 2) {
-                String[] loginInfo = userManager.handleLogin(sc);
+                // Returns: {role, userStatus, userId, uname}
+                String[] loginInfo = userManager.handleLogin(sc); 
                 String role = loginInfo[0];
                 String userStatus = loginInfo[1];
                 
@@ -78,7 +75,7 @@ public class main {
                             currentLoggedInGuestId = userManager.getGuestIdFromUserId(currentLoggedInUserId);
                         }
                         
-                        System.out.println("✅ Login Successful! Welcome, " + loginInfo[3] + " (" + role + ").");
+                        System.out.println(" Login Successful! Welcome, " + loginInfo[3] + " (" + role + ").");
                         
                         switch (role.toLowerCase()) {
                             case "super_admin":
@@ -95,10 +92,11 @@ public class main {
                                 break;
                         }
                     } else if (userStatus.equalsIgnoreCase("Pending")) {
-                         System.out.println("⚠️ Your account is pending approval by an admin.");
+                           System.out.println(" Your account is pending approval by an admin.");
                     }
                     
-                    if (currentLoggedInUserId != -1) { // Reset on logout
+                    // Reset user info upon logout/return
+                    if (currentLoggedInUserId != -1) { 
                         currentLoggedInUserId = -1; 
                         currentLoggedInGuestId = -1; 
                         currentLoggedInUserType = null;
@@ -107,20 +105,16 @@ public class main {
 
 
             } else if (choice == 3) {
-                System.out.println("👋 Exiting program... Goodbye!");
+                System.out.println("✅ Exiting program... Goodbye!");
                 break;
 
             } else {
-                System.out.println("❌ Invalid choice. Please try again.");
+                System.out.println(" Invalid choice. Please try again.");
             }
         }
 
         sc.close();
     }
-    
-    // -------------------------------------------------
-    // ROLE MENUS (Delegating to Managers)
-    // -------------------------------------------------
     
     public static void superAdminMenu(Scanner sc) {
         while (true) {
@@ -134,7 +128,7 @@ public class main {
                 choice = sc.nextInt();
                 sc.nextLine();
             } catch (java.util.InputMismatchException e) {
-                System.out.println("❌ Invalid input. Please enter a number.");
+                System.out.println("Invalid input. Please enter a number.");
                 sc.nextLine();
                 continue;
             }
@@ -145,7 +139,7 @@ public class main {
                 System.out.println("Logging out...");
                 return;
             } else {
-                System.out.println("❌ Invalid choice. Please try again.");
+                System.out.println(" Invalid choice. Please try again.");
             }
         }
     }
@@ -155,7 +149,7 @@ public class main {
         while (true) {
             System.out.println("\n===== ADMIN MENU (MANAGEMENT) =====");
             System.out.println("1. Manage Rooms");
-            System.out.println("2. Manage Users (Update/Delete)");
+            System.out.println("2. Manage Users (Update/Delete/View)");
             System.out.println("3. Generate Booking Report");
             System.out.println("4. Logout");
             System.out.print("Enter choice: ");
@@ -165,7 +159,7 @@ public class main {
                 choice = sc.nextInt();
                 sc.nextLine();
             } catch (java.util.InputMismatchException e) {
-                System.out.println("❌ Invalid input. Please enter a number.");
+                System.out.println(" Invalid input. Please enter a number.");
                 sc.nextLine();
                 continue;
             }
@@ -184,7 +178,7 @@ public class main {
                     System.out.println("Logging out...");
                     return;
                 default:
-                    System.out.println("❌ Invalid choice. Please try again.");
+                    System.out.println(" Invalid choice. Please try again.");
             }
         }
     }
@@ -195,8 +189,10 @@ public class main {
             System.out.println("1. View All Rooms");
             System.out.println("2. Book Room for Guest (Using Guest ID)");
             System.out.println("3. Check-in Guest"); 
-            System.out.println("4. Check-out Guest / Generate Bill");
-            System.out.println("5. Logout");
+            System.out.println("4. Check-out Guest");
+            System.out.println("5. Cancel Confirmed Booking");
+            System.out.println("6. Generate Payment Receipt");
+            System.out.println("7. Logout");
             System.out.print("Enter choice: ");
             
             int choice;
@@ -204,24 +200,36 @@ public class main {
                 choice = sc.nextInt();
                 sc.nextLine();
             } catch (java.util.InputMismatchException e) {
-                System.out.println("❌ Invalid input. Please enter a number.");
+                System.out.println(" Invalid input. Please enter a number.");
                 sc.nextLine();
                 continue;
             }
             
-            if (choice == 1) {
-                roomManager.viewRooms();
-            } else if (choice == 2) {
-                guestManager.bookRoom(sc, true, -1); // Staff booking (uses guest ID input)
-            } else if (choice == 3) {
-                guestManager.checkInGuest(sc); 
-            } else if (choice == 4) {
-                guestManager.checkoutProcess(sc); 
-            } else if (choice == 5) {
-                System.out.println("Logging out...");
-                return;
-            } else {
-                System.out.println("❌ Invalid choice.");
+            switch (choice) {
+                case 1:
+                    roomManager.viewRooms();
+                    break;
+                case 2:
+                    roomManager.viewAvailableRooms(); // Display available rooms first
+                    guestManager.bookRoom(sc, true, -1); 
+                    break;
+                case 3:
+                    guestManager.checkInGuest(sc); 
+                    break;
+                case 4:
+                    guestManager.checkoutProcess(sc); 
+                    break;
+                case 5:
+                    guestManager.cancelBooking(sc); // Ang FIXED method call
+                    break;
+                case 6:
+                    guestManager.generatePaymentReceipt(sc); 
+                    break;
+                case 7:
+                    System.out.println("Logging out...");
+                    return;
+                default:
+                    System.out.println("Invalid choice.");
             }
         }
     }
@@ -231,7 +239,8 @@ public class main {
             System.out.println("\n===== GUEST MENU =====");
             System.out.println("1. View Available Rooms");
             System.out.println("2. Book A Room (Online)"); 
-            System.out.println("3. Logout");
+            System.out.println("3. View My Bookings");
+            System.out.println("4. Logout");
             System.out.print("Enter choice: ");
             
             int choice;
@@ -239,20 +248,27 @@ public class main {
                 choice = sc.nextInt();
                 sc.nextLine();
             } catch (java.util.InputMismatchException e) {
-                System.out.println("❌ Invalid input. Please enter a number.");
+                System.out.println(" Invalid input. Please enter a number.");
                 sc.nextLine();
                 continue;
             }
             
-            if (choice == 1) {
-                roomManager.viewAvailableRooms();
-            } else if (choice == 2) {
-                guestManager.bookRoom(sc, false, currentLoggedInGuestId); // Guest booking (uses currentLoggedInGuestId)
-            } else if (choice == 3) {
-                System.out.println("Logging out...");
-                return;
-            } else {
-                System.out.println("❌ Invalid choice.");
+            switch (choice) {
+                case 1:
+                    roomManager.viewAvailableRooms();
+                    break;
+                case 2:
+                    roomManager.viewAvailableRooms(); // Display available rooms first
+                    guestManager.bookRoom(sc, false, currentLoggedInGuestId); 
+                    break;
+                case 3:
+                    guestManager.viewMyBookings(currentLoggedInGuestId);
+                    break;
+                case 4:
+                    System.out.println("Logging out...");
+                    return;
+                default:
+                    System.out.println(" Invalid choice.");
             }
         }
     }
